@@ -33,6 +33,7 @@ import { RenderedQueryString } from '../rendered-query-string';
 import { RequestUrlBar, type RequestUrlBarHandle } from '../request-url-bar';
 import { Pane, PaneHeader } from './pane';
 import { PlaceholderRequestPane } from './placeholder-request-pane';
+import { RequestNotesPane } from './request-notes-pane';
 
 interface Props {
   environmentId: string;
@@ -178,6 +179,17 @@ export const RequestPane: FC<Props> = ({ environmentId, settings, onPaste }) => 
           >
             <span>Docs</span>
             {activeRequest.description && (
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-lg border border-solid border-[--hl] p-1 text-xs">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+              </span>
+            )}
+          </Tab>
+          <Tab
+            className="flex h-full flex-shrink-0 cursor-pointer select-none items-center justify-between gap-2 px-3 py-1 text-[--hl] outline-none transition-colors duration-300 hover:bg-[--hl-sm] hover:text-[--color-font] focus:bg-[--hl-sm] aria-selected:bg-[--hl-xs] aria-selected:text-[--color-font] aria-selected:hover:bg-[--hl-sm] aria-selected:focus:bg-[--hl-sm]"
+            id="notes"
+          >
+            <span>Notes</span>
+            {activeRequest.notes && (
               <span className="flex h-6 min-w-6 items-center justify-center rounded-lg border border-solid border-[--hl] p-1 text-xs">
                 <span className="h-2 w-2 rounded-full bg-green-500" />
               </span>
@@ -374,6 +386,11 @@ export const RequestPane: FC<Props> = ({ environmentId, settings, onPaste }) => 
             defaultValue={activeRequest.description}
             onChange={(description: string) => patchRequest(requestId, { description })}
           />
+        </TabPanel>
+        <TabPanel className="w-full flex-1 overflow-hidden" id="notes">
+          <ErrorBoundary key={uniqueKey} errorClassName="font-error pad text-center">
+            <RequestNotesPane />
+          </ErrorBoundary>
         </TabPanel>
       </Tabs>
       {isRequestSettingsModalOpen && (

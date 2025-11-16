@@ -253,6 +253,8 @@ export interface BaseRequest {
   authentication: RequestAuthentication | {};
   metaSortKey: number;
   isPrivate: boolean;
+  notes?: string;
+  notesPrivacy?: 'private' | 'shared';
   // Settings
   settingStoreCookies: boolean;
   settingSendCookies: boolean;
@@ -286,6 +288,8 @@ export function init(): BaseRequest {
     preRequestScript: undefined,
     metaSortKey: -1 * Date.now(),
     isPrivate: false,
+    notes: '',
+    notesPrivacy: 'private',
     pathParameters: undefined,
     afterResponseScript: undefined,
     // Settings
