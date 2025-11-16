@@ -222,7 +222,20 @@ export async function scanResources(importEntries: ImportEntry[]): Promise<ScanR
         content: contentStr,
       });
 
-      const requests = resources.filter(isRequest);
+      // T029: Initialize empty notes for external format imports (non-Insomnia formats)
+      // Insomnia format imports are handled in insomnia-v5.ts getCollection function
+      const isInsomniaFormat = type.id === 'insomnia-5';
+      const requests = resources.filter(isRequest).map(request => {
+        // For external formats, ensure notes are initialized to empty
+        if (!isInsomniaFormat && (request.notes === undefined || request.notesPrivacy === undefined)) {
+          return {
+            ...request,
+            notes: request.notes ?? '',
+            notesPrivacy: request.notesPrivacy ?? 'private',
+          };
+        }
+        return request;
+      });
       const websocketRequests = resources.filter(isWebSocketRequest);
       const grpcRequests = resources.filter(isGrpcRequest);
       const socketIoRequests = resources.filter(isSocketIORequest);

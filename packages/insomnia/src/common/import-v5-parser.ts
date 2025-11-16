@@ -393,6 +393,8 @@ export const RequestSchema = z.object({
   meta: MetaSchema.extend({
     sortKey: z.number().optional(),
   }).optional(),
+  notes: z.string().optional(),
+  notesPrivacy: z.enum(['private', 'shared']).optional(),
 });
 
 export const WebsocketRequestSchema = z.object({

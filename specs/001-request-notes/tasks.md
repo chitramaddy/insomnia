@@ -113,31 +113,31 @@ Blocking prerequisites that must complete before user story implementation.
 - Sync failures rollback notes changes
 - Conflict resolution prompts user for local/remote choice
 
-- [ ] T021 [US3] Update Git Sync to exclude private notes from commits in packages/insomnia/src/sync/git/ne-db-client.ts
-- [ ] T022 [US3] Update Git Sync to include shared notes in commits in packages/insomnia/src/sync/git/ne-db-client.ts
-- [ ] T023 [US3] Update Cloud Sync canSync logic to exclude private notes in packages/insomnia/src/sync/vcs/vcs.ts
-- [ ] T024 [US3] Update Cloud Sync canSync logic to include shared notes in packages/insomnia/src/sync/vcs/vcs.ts
-- [ ] T025 [US3] Update duplicate function to exclude private notes from cloned requests in packages/insomnia/src/models/request.ts
-- [ ] T026 [US3] Update duplicate function to copy shared notes to cloned requests in packages/insomnia/src/models/request.ts
-- [ ] T027 [US3] Update export logic to exclude private notes unless includePrivateNotes flag is set in packages/insomnia/src/common/insomnia-v5.ts
-- [ ] T028 [US3] Update export logic to include shared notes in packages/insomnia/src/common/insomnia-v5.ts
-- [ ] T029 [US3] Update import logic for external formats to initialize empty notes in packages/insomnia/src/common/import.ts
-- [ ] T030 [US3] Update import logic for Insomnia format to preserve notes and notesPrivacy in packages/insomnia/src/common/import.ts
-- [ ] T031 [US3] Implement rollback logic for sync failures in packages/insomnia/src/sync/git/ne-db-client.ts
-- [ ] T032 [US3] Implement rollback logic for sync failures in packages/insomnia/src/sync/vcs/vcs.ts
-- [ ] T033 [US3] Implement conflict detection for notes in sync merge logic
-- [ ] T034 [US3] Implement user prompt for notes conflict resolution (Keep Local/Keep Remote)
-- [ ] T035 [US3] Verify Local Vault storage keeps all notes local-only regardless of privacy setting
+- [x] T021 [US3] Update Git Sync to exclude private notes from commits in packages/insomnia/src/sync/git/ne-db-client.ts
+- [x] T022 [US3] Update Git Sync to include shared notes in commits in packages/insomnia/src/sync/git/ne-db-client.ts
+- [x] T023 [US3] Update Cloud Sync canSync logic to exclude private notes in packages/insomnia/src/sync/vcs/vcs.ts
+- [x] T024 [US3] Update Cloud Sync canSync logic to include shared notes in packages/insomnia/src/sync/vcs/vcs.ts
+- [x] T025 [US3] Update duplicate function to exclude private notes from cloned requests in packages/insomnia/src/models/request.ts
+- [x] T026 [US3] Update duplicate function to copy shared notes to cloned requests in packages/insomnia/src/models/request.ts
+- [x] T027 [US3] Update export logic to exclude private notes unless includePrivateNotes flag is set in packages/insomnia/src/common/insomnia-v5.ts
+- [x] T028 [US3] Update export logic to include shared notes in packages/insomnia/src/common/insomnia-v5.ts
+- [x] T029 [US3] Update import logic for external formats to initialize empty notes in packages/insomnia/src/common/import.ts
+- [x] T030 [US3] Update import logic for Insomnia format to preserve notes and notesPrivacy in packages/insomnia/src/common/import.ts
+- [x] T031 [US3] Implement rollback logic for sync failures in packages/insomnia/src/sync/git/ne-db-client.ts
+- [x] T032 [US3] Implement rollback logic for sync failures in packages/insomnia/src/sync/vcs/vcs.ts
+- [x] T033 [US3] Implement conflict detection for notes in sync merge logic
+- [x] T034 [US3] Implement user prompt for notes conflict resolution (Keep Local/Keep Remote)
+- [x] T035 [US3] Verify Local Vault storage keeps all notes local-only regardless of privacy setting
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 Final polish, edge case handling, and cross-cutting concerns.
 
-- [ ] T036 Add character limit validation (100,000 chars) in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
-- [ ] T037 Add UI feedback for notes save status in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
-- [ ] T038 Verify notes support up to 100,000 characters without performance degradation
-- [ ] T039 Add keyboard shortcuts documentation for Notes tab
-- [ ] T040 Verify notes work correctly with all request types (HTTP, WebSocket, gRPC, Socket.IO, MCP)
+- [x] T036 Add character limit validation (100,000 chars) in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
+- [x] T037 Add UI feedback for notes save status in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
+- [x] T038 Verify notes support up to 100,000 characters without performance degradation
+- [x] T039 Add keyboard shortcuts documentation for Notes tab
+- [x] T040 Verify notes work correctly with all request types (HTTP, WebSocket, gRPC, Socket.IO, MCP)
 
 ## Dependencies
 

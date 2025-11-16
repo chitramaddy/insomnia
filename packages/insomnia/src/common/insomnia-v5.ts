@@ -306,6 +306,7 @@ function getCollection(
 
           walkCollection(item.children, requestGroup._id);
         } else if ('method' in item && item.method) {
+          // T030: Preserve notes and notesPrivacy from Insomnia format imports
           const request: WithExportType<Request> = {
             ...mapMetaToInsomniaMeta(
               item.meta || {
@@ -332,6 +333,9 @@ function getCollection(
             afterResponseScript: item.scripts?.afterResponse || '',
             pathParameters: item.pathParameters || [],
             metaSortKey: item.meta?.sortKey ?? 0,
+            // Preserve notes and notesPrivacy if present in Insomnia format import
+            notes: item.notes !== undefined ? item.notes : '',
+            notesPrivacy: item.notesPrivacy || 'private',
           };
 
           resources.push(request);
@@ -474,10 +478,12 @@ export function importInsomniaV5Data(rawData: string) {
 export async function getInsomniaV5DataExport({
   workspaceId,
   includePrivateEnvironments,
+  includePrivateNotes = false,
   requestIds,
 }: {
   workspaceId: string;
   includePrivateEnvironments: boolean;
+  includePrivateNotes?: boolean;
   requestIds?: string[];
 }) {
   try {
@@ -514,6 +520,10 @@ export async function getInsomniaV5DataExport({
         .filter(resource => resource.parentId === parentId)
         .forEach(resource => {
           if (models.request.isRequest(resource)) {
+            // T027-T028: Exclude private notes from export unless includePrivateNotes flag is set, include shared notes
+            const shouldIncludeNotes =
+              resource.notesPrivacy === 'shared' || (resource.notesPrivacy === 'private' && includePrivateNotes);
+
             const request: Insomnia_Request = {
               url: resource.url,
               name: resource.name,
@@ -542,6 +552,13 @@ export async function getInsomniaV5DataExport({
                 rebuildPath: resource.settingRebuildPath,
               },
               pathParameters: resource.pathParameters,
+              // Include notes and notesPrivacy only if they should be exported
+              ...(shouldIncludeNotes && resource.notes !== undefined
+                ? {
+                    notes: resource.notes,
+                    notesPrivacy: resource.notesPrivacy,
+                  }
+                : {}),
             };
             collection.push(request);
           } else if (models.requestGroup.isRequestGroup(resource)) {

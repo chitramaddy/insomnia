@@ -363,11 +363,28 @@ export async function duplicate(request: Request, patch: Partial<Request> = {}) 
   // Calculate new sort key
   const sortKeyIncrement = (nextSortKey - request.metaSortKey) / 2;
   const metaSortKey = request.metaSortKey + sortKeyIncrement;
-  return db.duplicate<Request>(request, {
+
+  // T025-T026: Exclude private notes from cloned requests, copy shared notes
+  // If source request has private notes, exclude them from the clone
+  // If source request has shared notes, they will be copied automatically
+  const clonePatch: Partial<Request> = {
     name,
     metaSortKey,
     ...patch,
-  });
+  };
+
+  if (request.notesPrivacy === 'private') {
+    // Exclude private notes from cloned request - set to empty with private privacy
+    clonePatch.notes = '';
+    clonePatch.notesPrivacy = 'private';
+  } else if (request.notesPrivacy === 'shared' && request.notes) {
+    // Copy shared notes to cloned request with privacy setting preserved
+    clonePatch.notes = request.notes;
+    clonePatch.notesPrivacy = 'shared';
+  }
+  // If notesPrivacy is undefined, notes will be copied with default values from init()
+
+  return db.duplicate<Request>(request, clonePatch);
 }
 
 export function remove(request: Request) {

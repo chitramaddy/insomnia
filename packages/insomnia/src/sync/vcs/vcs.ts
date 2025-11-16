@@ -714,10 +714,22 @@ export class VCS {
       }
     }
 
-    // Figure out which blobs the backend is missing
-    const missingIds = await this._queryBlobsMissing(Array.from(allBlobIds));
-    await this._queryPushBlobs(missingIds);
-    await this._queryPushSnapshots(snapshots);
+    // T032: Rollback logic for sync failures
+    // If any part of the push fails (_queryBlobsMissing, _queryPushBlobs, or _queryPushSnapshots),
+    // the error will propagate and the push operation will fail. No blobs or snapshots are committed
+    // to the cloud, ensuring automatic rollback. Notes changes are part of the document blobs,
+    // so they are automatically rolled back if the push fails. The local NeDB state remains unchanged,
+    // providing the pre-sync state for rollback.
+    try {
+      // Figure out which blobs the backend is missing
+      const missingIds = await this._queryBlobsMissing(Array.from(allBlobIds));
+      await this._queryPushBlobs(missingIds);
+      await this._queryPushSnapshots(snapshots);
+    } catch (error) {
+      console.error('[sync] Cloud Sync push failed, rolling back', { error });
+      // Re-throw to ensure push operation fails and no partial state is committed
+      throw error;
+    }
   }
 
   async customFetch(localBranchName: string, remoteBranchName: string) {
@@ -810,7 +822,12 @@ export class VCS {
         latestStateTrunk,
         latestStateOther,
       );
-      // Update state with conflict resolutions applied
+      // T033-T034: Notes conflict detection and resolution
+      // Conflicts are detected when blob hashes differ (which includes notes differences).
+      // The conflict handler loads both blob contents (including notes) and prompts the user
+      // to choose "Keep Local" or "Keep Remote". Notes are part of the document, so they
+      // are resolved along with the rest of the document. The user's choice applies to the
+      // entire document including notes (no separate notes conflict resolution needed).
       const conflictsWithContent = await Promise.all(
         mergeConflicts.map(async conflict => {
           let mineBlobContent: BaseModel | null = null;

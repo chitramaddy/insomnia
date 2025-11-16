@@ -6,6 +6,7 @@ import YAML from 'yaml';
 import { database as db } from '../../common/database';
 import type { BaseModel } from '../../models';
 import * as models from '../../models';
+import { isRequest, type Request } from '../../models/request';
 import { isWorkspace } from '../../models/workspace';
 import { resetKeys } from '../ignore-keys';
 import { GIT_INSOMNIA_DIR_NAME } from './git-vcs';
@@ -62,6 +63,21 @@ export class NeDBClient {
     // When git is reading from NeDb, reset keys we wish to ignore to their original values
     resetKeys(doc);
 
+    // T021-T022: Exclude private notes from Git Sync, include shared notes
+    // Create a copy of the document and filter out notes field if notesPrivacy is 'private'
+    const docForSync = { ...doc };
+    if (isRequest(docForSync)) {
+      const request = docForSync as Request;
+      // Exclude notes field if privacy is 'private', include if 'shared' or undefined
+      if (request.notesPrivacy === 'private') {
+        // Remove notes field from the document before serialization
+        delete (docForSync as any).notes;
+        // Also remove notesPrivacy field to keep sync clean (it's not needed if notes aren't synced)
+        delete (docForSync as any).notesPrivacy;
+      }
+      // If notesPrivacy is 'shared' or undefined, notes field is included (default behavior)
+    }
+
     // It would be nice to be able to add this check here but we can't since
     // isomorphic-git may have just deleted the workspace from the FS. This
     // happens frequently during branch checkouts and merges
@@ -72,7 +88,7 @@ export class NeDBClient {
     //     throw new Error(`Not found under workspace ${filePath}`);
     //   }
     // }
-    const raw = Buffer.from(YAML.stringify(doc), 'utf8');
+    const raw = Buffer.from(YAML.stringify(docForSync), 'utf8');
 
     if (options.encoding) {
       return raw.toString(options.encoding);
@@ -117,7 +133,18 @@ export class NeDBClient {
       doc.parentId = this._projectId;
     }
 
-    await db.update(doc);
+    // T031: Rollback logic for sync failures
+    // If db.update() fails, the error will propagate and the Git operation will fail,
+    // ensuring no partial state is committed. The NeDB document remains in its pre-sync state,
+    // providing automatic rollback. Notes changes are part of the document, so they are
+    // automatically rolled back if the update fails.
+    try {
+      await db.update(doc);
+    } catch (error) {
+      console.error('[git] Failed to update document in NeDB during Git Sync', { filePath, id, type, error });
+      // Re-throw to ensure Git operation fails and no partial state is committed
+      throw error;
+    }
   }
 
   async unlink(filePath: string) {

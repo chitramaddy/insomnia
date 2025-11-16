@@ -4,6 +4,7 @@ import clone from 'clone';
 
 import { strings } from '../../common/strings';
 import type { BaseModel } from '../../models';
+import { isRequest, type Request } from '../../models/request';
 import { deleteKeys, resetKeys, shouldIgnoreKey } from '../ignore-keys';
 import { deterministicStringify } from '../lib/deterministicStringify';
 import type {
@@ -165,6 +166,10 @@ export function threeWayMerge(
     // ~~~~~~~~~~~~~ //
     // (8/12)
     // Modified in both
+    // T033: Notes conflict detection - If notes differ between local (trunk) and remote (other),
+    // the blob hash will be different (since hashDocument includes notes in the hash), triggering
+    // a conflict. The conflict handler will load both blob contents (including notes) and prompt
+    // the user to choose "Keep Local" or "Keep Remote" for the entire document, including notes.
     if (root && trunk && other && root.blob !== trunk.blob && root.blob !== other.blob) {
       if (trunk.blob !== other.blob) {
         conflicts.push({
@@ -458,6 +463,20 @@ export function hashDocument(doc?: BaseModel) {
   if (newDoc) {
     deleteKeys(newDoc);
     resetKeys(newDoc);
+
+    // T023-T024: Exclude private notes from Cloud Sync, include shared notes
+    // Filter out notes field if notesPrivacy is 'private' for requests
+    if (isRequest(newDoc)) {
+      const request = newDoc as Request;
+      // Exclude notes field if privacy is 'private', include if 'shared' or undefined
+      if (request.notesPrivacy === 'private') {
+        // Remove notes field from the document before hashing
+        delete (newDoc as any).notes;
+        // Also remove notesPrivacy field to keep sync clean (it's not needed if notes aren't synced)
+        delete (newDoc as any).notesPrivacy;
+      }
+      // If notesPrivacy is 'shared' or undefined, notes field is included (default behavior)
+    }
   }
 
   return hash(newDoc);

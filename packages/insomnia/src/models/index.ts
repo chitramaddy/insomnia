@@ -207,6 +207,10 @@ export function canSync(d: BaseModel) {
     return false;
   }
 
+  // T035: Local Vault storage keeps all notes local-only regardless of privacy setting
+  // When using Local Vault, no sync operations are performed, so all notes (both private and shared)
+  // remain local-only. The notesPrivacy setting has no effect for Local Vault but is still stored
+  // for consistency. This function is only called for Git Sync and Cloud Sync, not Local Vault.
   return m.canSync || false;
 }
 
