@@ -307,6 +307,7 @@ export function migrate(doc: Request): Request {
     doc = migrateBody(doc);
     doc = migrateWeirdUrls(doc);
     doc = migrateAuthType(doc);
+    doc = migrateNotesPrivacy(doc);
     return doc;
   } catch (e) {
     console.log('[db] Error during request migration', e);
@@ -442,6 +443,23 @@ function migrateAuthType(request: Request) {
   if (isAuthSet && !request.authentication.type) {
     // @ts-expect-error -- old model
     request.authentication.type = 'basic';
+  }
+
+  return request;
+}
+
+/**
+ * Set default notesPrivacy to 'private' for existing requests without notesPrivacy field (T018)
+ * @param request
+ */
+function migrateNotesPrivacy(request: Request) {
+  // Set default notesPrivacy to 'private' if field is missing
+  if (request.notesPrivacy === undefined) {
+    request.notesPrivacy = 'private';
+  }
+  // Set default notes to empty string if field is missing
+  if (request.notes === undefined) {
+    request.notes = '';
   }
 
   return request;

@@ -85,12 +85,12 @@ Blocking prerequisites that must complete before user story implementation.
 - Toggle switches between 'private' and 'shared'
 - Privacy setting persists with notes content
 
-- [ ] T015 [US2] Add privacy toggle control UI in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
-- [ ] T016 [US2] Connect privacy toggle to request.notesPrivacy field with patchRequest in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
-- [ ] T017 [US2] Set default notesPrivacy to 'private' for new requests in packages/insomnia/src/models/request.ts
-- [ ] T018 [US2] Set default notesPrivacy to 'private' for existing requests without notes in packages/insomnia/src/models/request.ts
-- [ ] T019 [US2] Preserve notes content when privacy setting changes in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
-- [ ] T020 [US2] Verify privacy toggle responds within 200ms performance requirement
+- [x] T015 [US2] Add privacy toggle control UI in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
+- [x] T016 [US2] Connect privacy toggle to request.notesPrivacy field with patchRequest in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
+- [x] T017 [US2] Set default notesPrivacy to 'private' for new requests in packages/insomnia/src/models/request.ts
+- [x] T018 [US2] Set default notesPrivacy to 'private' for existing requests without notes in packages/insomnia/src/models/request.ts
+- [x] T019 [US2] Preserve notes content when privacy setting changes in packages/insomnia/src/ui/components/panes/request-notes-pane.tsx
+- [x] T020 [US2] Verify privacy toggle responds within 200ms performance requirement
 
 ## Phase 5: User Story 3 - Privacy-Respecting Sync Operations (P3)
 

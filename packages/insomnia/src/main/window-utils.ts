@@ -16,6 +16,7 @@ import {
   shell,
 } from 'electron';
 
+import pkg from '../../package.json';
 import {
   getAppBuildDate,
   getAppVersion,
@@ -254,7 +255,11 @@ export function createWindow(): ElectronBrowserWindow {
   });
 
   // Load the html of the app.
-  const appUrl = process.env.APP_RENDER_URL || 'https://insomnia-app.local';
+  // In development, APP_RENDER_URL is set by esbuild.entrypoints.ts via define
+  // Fallback to localhost:3334 in development, or insomnia-app.local in production
+  const appUrl =
+    process.env.APP_RENDER_URL ||
+    (isDevelopment() ? `http://localhost:${pkg.dev['dev-server-port']}` : 'https://insomnia-app.local');
 
   console.log(`[main] Loading ${appUrl}`);
 

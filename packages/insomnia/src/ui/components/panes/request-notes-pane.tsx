@@ -1,12 +1,13 @@
+import classNames from 'classnames';
 import React, { type FC, useCallback, useEffect, useRef, useState } from 'react';
-import { TextArea } from 'react-aria-components';
+import { Switch, TextArea } from 'react-aria-components';
 import { useParams } from 'react-router';
 
-import { useRequestPatcher } from '../../hooks/use-request';
 import {
   type RequestLoaderData,
   useRequestLoaderData,
 } from '../../../routes/organization.$organizationId.project.$projectId.workspace.$workspaceId.debug.request.$requestId';
+import { useRequestPatcher } from '../../hooks/use-request';
 
 interface Props {
   onTabChange?: () => void;
@@ -17,34 +18,42 @@ export const RequestNotesPane: FC<Props> = ({ onTabChange }) => {
   const { requestId } = useParams() as { requestId: string };
   const patchRequest = useRequestPatcher();
   const [notes, setNotes] = useState(activeRequest?.notes || '');
+  const [notesPrivacy, setNotesPrivacy] = useState<'private' | 'shared'>(activeRequest?.notesPrivacy || 'private');
   const [isSaving, setIsSaving] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const previousRequestIdRef = useRef<string | null>(null);
   const hasUnsavedChangesRef = useRef(false);
+  const hasPrivacyChangesRef = useRef(false);
 
   // Update notes when request changes (request switch)
   useEffect(() => {
-    // Save previous request's notes if there are unsaved changes and request changed
+    // Save previous request's notes and privacy if there are unsaved changes and request changed
     if (requestId !== previousRequestIdRef.current && previousRequestIdRef.current !== null) {
-      if (hasUnsavedChangesRef.current) {
+      if (hasUnsavedChangesRef.current || hasPrivacyChangesRef.current) {
         // Clear any pending timeout
         if (saveTimeoutRef.current) {
           clearTimeout(saveTimeoutRef.current);
         }
         // Immediate save for request switch (save to previous request)
         const previousNotes = notes;
-        patchRequest(previousRequestIdRef.current, { notes: previousNotes });
+        const previousPrivacy = notesPrivacy;
+        patchRequest(previousRequestIdRef.current, {
+          notes: previousNotes,
+          notesPrivacy: previousPrivacy,
+        });
         hasUnsavedChangesRef.current = false;
+        hasPrivacyChangesRef.current = false;
       }
     }
-    
-    // Load current request's notes
+
+    // Load current request's notes and privacy
     if (requestId !== previousRequestIdRef.current) {
       setNotes(activeRequest?.notes || '');
+      setNotesPrivacy(activeRequest?.notesPrivacy || 'private');
       previousRequestIdRef.current = requestId;
       setIsSaving(false);
     }
-  }, [requestId, activeRequest?.notes, patchRequest, notes]);
+  }, [requestId, activeRequest?.notes, activeRequest?.notesPrivacy, patchRequest, notes, notesPrivacy]);
 
   // Auto-save function with debouncing
   const saveNotes = useCallback(
@@ -68,16 +77,17 @@ export const RequestNotesPane: FC<Props> = ({ onTabChange }) => {
   useEffect(() => {
     return () => {
       // Save when component unmounts (tab switch)
-      if (hasUnsavedChangesRef.current) {
+      if (hasUnsavedChangesRef.current || hasPrivacyChangesRef.current) {
         if (saveTimeoutRef.current) {
           clearTimeout(saveTimeoutRef.current);
         }
         // Immediate save on tab switch
-        patchRequest(requestId, { notes });
+        patchRequest(requestId, { notes, notesPrivacy });
         hasUnsavedChangesRef.current = false;
+        hasPrivacyChangesRef.current = false;
       }
     };
-  }, [notes, patchRequest, requestId]);
+  }, [notes, notesPrivacy, patchRequest, requestId]);
 
   const handleChange = useCallback(
     (value: string | React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -88,11 +98,58 @@ export const RequestNotesPane: FC<Props> = ({ onTabChange }) => {
     [saveNotes],
   );
 
+  // Handle privacy toggle change - preserve notes content (T019)
+  const handlePrivacyChange = useCallback(
+    (isShared: boolean) => {
+      const newPrivacy: 'private' | 'shared' = isShared ? 'shared' : 'private';
+      setNotesPrivacy(newPrivacy);
+      hasPrivacyChangesRef.current = true;
+      // Save immediately on privacy change (no debounce needed for toggle)
+      patchRequest(requestId, { notesPrivacy: newPrivacy });
+      hasPrivacyChangesRef.current = false;
+    },
+    [patchRequest, requestId],
+  );
+
   const MAX_NOTES_LENGTH = 100000;
+
+  const isShared = notesPrivacy === 'shared';
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <div className="flex h-full flex-col p-4">
+        {/* Privacy Toggle Control (T015, T016) */}
+        <div className="mb-3 flex items-center justify-between">
+          <label className="text-sm font-medium text-[--color-font]">Privacy Setting</label>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[--hl]">{isShared ? 'Shared' : 'Private'}</span>
+            <Switch
+              isSelected={isShared}
+              onChange={handlePrivacyChange}
+              className="flex h-full cursor-pointer items-center p-0"
+            >
+              {({ isSelected, isDisabled }) => {
+                return (
+                  <div
+                    className={classNames(
+                      "h-4.5 w-[30px] rounded-full border-[1px] border-solid border-[--hl] bg-[--color-bg] transition-all duration-200 before:m-0.5 before:block before:h-3.5 before:w-3.5 before:rounded-full before:transition-all before:duration-200 before:content-['']",
+                      {
+                        'bg-[--color-surprise] before:translate-x-[100%] before:bg-[--color-bg]': isSelected,
+                        'before:bg-[--color-surprise]': !isSelected,
+                        'cursor-not-allowed border-[--hl] before:bg-[--hl]': isDisabled,
+                      },
+                    )}
+                  />
+                );
+              }}
+            </Switch>
+          </div>
+        </div>
+        <div className="mb-2 text-xs text-[--hl]">
+          {isShared
+            ? 'Notes will be synced with your team via Git Sync and Cloud Sync'
+            : 'Notes will remain local-only and excluded from sync operations'}
+        </div>
         <TextArea
           value={notes}
           onChange={handleChange}
@@ -111,4 +168,3 @@ export const RequestNotesPane: FC<Props> = ({ onTabChange }) => {
     </div>
   );
 };
-
